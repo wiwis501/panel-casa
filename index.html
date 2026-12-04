@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101722">
+<title>Panel Casa · El Viso del Alcor</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--bg:#0b111a;--panel:#141e2b;--panel2:#1a2736;--line:#263648;--muted:#91a2b7;--text:#edf4fb;--accent:#79d7c2;--yellow:#f4c66a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#1a2a3a 0,#0b111a 42%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0 auto 20px;max-width:1500px}
+.brand{font-size:clamp(20px,2.4vw,30px);font-weight:750;letter-spacing:-.7px}.brand span{color:var(--accent)}
+.sub{color:var(--muted);font-size:13px;margin-top:3px}.clock{text-align:right;font-variant-numeric:tabular-nums}.time{font-size:clamp(28px,4vw,46px);font-weight:700;letter-spacing:-1.5px}.date{color:var(--muted);font-size:14px;text-transform:capitalize}
+main{max-width:1500px;margin:auto;display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+.card{background:linear-gradient(145deg,rgba(26,39,54,.96),rgba(17,27,39,.96));border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 12px 35px #0002;min-width:0}
+.card h2{font-size:16px;margin:0 0 5px;font-weight:650}.hint{font-size:12px;color:var(--muted)}
+.fuel{grid-column:1;grid-row:1}.weather{grid-column:2;grid-row:1}.history{grid-column:1;grid-row:2}.agenda{grid-column:2;grid-row:2}
+.big-price{font-size:clamp(44px,6vw,72px);font-weight:800;letter-spacing:-3px;line-height:1.05;margin:14px 0 4px;color:var(--accent)}.big-price small{font-size:20px;letter-spacing:0;color:var(--muted);font-weight:500}
+.updated{font-size:12px;color:var(--muted);margin-bottom:14px}
+.station-list{display:grid;gap:9px;margin-top:12px}.station{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:11px 12px;background:#ffffff08;border:1px solid #ffffff0b;border-radius:12px}.station strong{display:block;font-size:14px}.station small{color:var(--muted);font-size:11px}.price{font-weight:750;color:var(--yellow);font-size:17px;white-space:nowrap}.empty{color:var(--muted);padding:14px 0;font-size:13px}
+.weather-now{display:flex;align-items:center;gap:14px;margin:18px 0 14px}.weather-icon{font-size:48px}.temp{font-size:42px;font-weight:750;letter-spacing:-2px}.weather-desc{color:var(--muted);font-size:13px}
+.forecast{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}.day{background:#ffffff08;border-radius:12px;padding:10px 4px;text-align:center;min-width:0}.day b{font-size:11px;display:block}.day .ico{font-size:22px;margin:7px 0}.day .temps{font-size:11px;font-weight:650}.day small{font-size:10px;color:var(--muted)}
+.chart-wrap{height:235px;margin-top:14px;position:relative}.tabs{display:flex;gap:7px}.tabs button{background:#ffffff0b;color:var(--muted);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:12px}.tabs button.active{background:#79d7c21c;color:var(--accent);border-color:#79d7c266}
+.history-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.agenda-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.mini{background:#ffffff08;border:1px solid #ffffff0b;border-radius:14px;padding:14px}.mini .label{font-size:11px;color:var(--muted)}.mini .value{font-size:20px;font-weight:700;margin-top:5px}.note{margin-top:15px;color:var(--muted);font-size:12px;line-height:1.5}
+footer{max-width:1500px;margin:18px auto 0;color:#71849a;font-size:10px;line-height:1.5}
+.status{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
+@media(max-width:850px){body{padding:14px}main{grid-template-columns:1fr}.fuel,.weather,.history,.agenda{grid-column:1;grid-row:auto}.forecast{gap:4px}.day{padding:8px 2px}.card{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+ <div><div class="brand">PANEL <span>CASA</span></div><div class="sub">El Viso del Alcor · Sevilla</div></div>
+ <div class="clock"><div class="time" id="clock">--:--</div><div class="date" id="date">Cargando fecha…</div></div>
+</header>
+<main>
+ <section class="card fuel">
+  <h2>⛽ Diésel más barato cerca</h2><div class="hint">Radio de 10 km · El Viso del Alcor y alrededores</div>
+  <div class="big-price" id="bestPrice">--<small> €/L</small></div>
+  <div class="updated" id="fuelUpdated">Consultando precios…</div>
+  <div class="status"><i class="dot"></i> Gasolineras ordenadas por precio</div>
+  <div class="station-list" id="stations"><div class="empty">Cargando gasolineras…</div></div>
+ </section>
+ <section class="card weather">
+  <h2>🌤️ El tiempo</h2><div class="hint">Previsión para los próximos 7 días</div>
+  <div class="weather-now"><div class="weather-icon" id="todayIcon">⛅</div><div><div class="temp" id="todayTemp">--°</div><div class="weather-desc" id="todayDesc">Consultando previsión…</div></div></div>
+  <div class="forecast" id="forecast"></div>
+ </section>
+ <section class="card history">
+  <div class="history-head"><div><h2>📈 Evolución del diésel</h2><div class="hint">Media provincial · Sevilla</div></div><div class="tabs"><button class="active" data-days="30">30 días</button><button data-days="90">90 días</button></div></div>
+  <div class="chart-wrap"><canvas id="fuelChart"></canvas></div>
+  <div class="hint" id="historyInfo">Histórico diario de precios</div>
+ </section>
+ <section class="card agenda">
+  <h2>📅 Tu día</h2><div class="hint">Resumen rápido del panel</div>
+  <div class="agenda-grid">
+   <div class="mini"><div class="label">HOY</div><div class="value" id="todayLong">--</div></div>
+   <div class="mini"><div class="label">UBICACIÓN</div><div class="value">El Viso</div></div>
+   <div class="mini"><div class="label">PRÓXIMA ACTUALIZACIÓN</div><div class="value" style="font-size:16px">08:00 / 20:00</div></div>
+   <div class="mini"><div class="label">ESTADO DEL PANEL</div><div class="value" style="font-size:16px;color:var(--accent)">En línea</div></div>
+  </div>
+  <div class="note">Este espacio queda preparado para añadir calendario y notificaciones Android en una segunda fase.</div>
+ </section>
+</main>
+<footer>
+ Fuente de carburantes: Gasolina hoy (preciosgasolina.es), con datos del Ministerio para la Transición Ecológica y el Reto Demográfico. Datos actualizados aproximadamente dos veces al día. ·
+ Meteorología: Open-Meteo. Los precios y previsiones se muestran según disponibilidad de sus fuentes.
+</footer>
+<script>
+const LAT=37.389, LNG=-5.719;
+const $=id=>document.getElementById(id);
+function tick(){
+ const n=new Date();
+ $('clock').textContent=n.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+ $('date').textContent=n.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ $('todayLong').textContent=n.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});
+}
+tick();setInterval(tick,15000);
+const money=n=>Number(n).toLocaleString('es-ES',{minimumFractionDigits:3,maximumFractionDigits:3});
+async function loadFuel(){
+ try{
+  const u=`https://api.preciosgasolina.es/v1/stations/cheapest?fuel=diesel&lat=${LAT}&lng=${LNG}&radius_km=10&limit=5`;
+  const r=await fetch(u);if(!r.ok)throw new Error('No se pudo consultar la API');const j=await r.json();
+  const ss=j.data?.stations||[];
+  if(!ss.length)throw new Error('No hay estaciones con diésel en el radio seleccionado');
+  $('bestPrice').innerHTML=`${money(ss[0].price)}<small> €/L</small>`;
+  const stamp=j.meta?.last_updated?new Date(j.meta.last_updated).toLocaleString('es-ES'):'hora no disponible';
+  $('fuelUpdated').textContent=`Actualizado: ${stamp}`;
+  $('stations').innerHTML=ss.map((s,i)=>`<div class="station"><div><strong>${i+1}. ${s.name||s.brand?.name||'Gasolinera'}</strong><small>${s.municipality?.name||''} · ${s.distance_km!=null?s.distance_km.toFixed(1).replace('.',',')+' km':'distancia no disponible'}</small></div><div class="price">${money(s.price)} €/L</div></div>`).join('');
+ }catch(e){$('fuelUpdated').textContent='No se han podido cargar los precios';$('stations').innerHTML=`<div class="empty">${e.message}. Comprueba la conexión.</div>`;}
+}
+const wx={0:['☀️','Despejado'],1:['🌤️','Principalmente despejado'],2:['⛅','Parcialmente nuboso'],3:['☁️','Nublado'],45:['🌫️','Niebla'],48:['🌫️','Niebla'],51:['🌦️','Llovizna'],53:['🌦️','Llovizna'],55:['🌧️','Llovizna intensa'],61:['🌦️','Lluvia débil'],63:['🌧️','Lluvia'],65:['🌧️','Lluvia fuerte'],80:['🌦️','Chubascos'],81:['🌧️','Chubascos'],82:['⛈️','Chubascos fuertes'],95:['⛈️','Tormenta'],96:['⛈️','Tormenta'],99:['⛈️','Tormenta fuerte']};
+async function loadWeather(){
+ try{
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LNG}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FMadrid&forecast_days=7`;
+  const r=await fetch(u);if(!r.ok)throw new Error();const j=await r.json(),d=j.daily;
+  const first=wx[d.weather_code[0]]||['🌤️','Variable'];
+  $('todayIcon').textContent=first[0];$('todayTemp').textContent=`${Math.round(d.temperature_2m_max[0])}°`;
+  $('todayDesc').textContent=`${first[1]} · mínima ${Math.round(d.temperature_2m_min[0])}°`;
+  $('forecast').innerHTML=d.time.map((day,i)=>{const w=wx[d.weather_code[i]]||['🌤️','Variable'];const name=i===0?'Hoy':new Date(day+'T12:00:00').toLocaleDateString('es-ES',{weekday:'short'});return `<div class="day"><b>${name}</b><div class="ico">${w[0]}</div><div class="temps">${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°</div><small>💧 ${d.precipitation_probability_max[i]??0}%</small></div>`}).join('');
+ }catch(e){$('todayDesc').textContent='No se pudo cargar el tiempo';$('forecast').innerHTML='<div class="empty">Comprueba la conexión.</div>';}
+}
+let chart=null,historyData=null,currentDays=30;
+async function loadHistory(){
+ try{
+  const u='https://api.preciosgasolina.es/v1/history?level=province&code=41&fuel=diesel&days=90';
+  const r=await fetch(u);if(!r.ok)throw new Error();const j=await r.json();
+  const d=j.data;let points=[];
+  if(Array.isArray(d.points))points=d.points;
+  else if(Array.isArray(d.history))points=d.history;
+  else if(Array.isArray(d.series))points=d.series;
+  else {const arr=Object.values(d).find(v=>Array.isArray(v)&&v.length&&Array.isArray(v[0]));if(arr)points=arr;}
+  points=points.map(p=>Array.isArray(p)?{date:p[0],mean:p[1]}:{date:p.date||p.fecha,mean:p.average??p.mean??p.media??p.price}).filter(p=>p.date&&Number.isFinite(Number(p.mean)));
+  if(!points.length)throw new Error('Formato de histórico no reconocido');
+  historyData=points;drawChart(currentDays);
+  $('historyInfo').textContent=`Último dato disponible: ${new Date(points[points.length-1].date).toLocaleDateString('es-ES')}`;
+ }catch(e){$('historyInfo').textContent='No se ha podido cargar el histórico. El resto del panel sigue funcionando.';}
+}
+function drawChart(days){
+ if(!historyData)return;const pts=historyData.slice(-days);
+ const ctx=$('fuelChart').getContext('2d');if(chart)chart.destroy();
+ chart=new Chart(ctx,{type:'line',data:{labels:pts.map(p=>new Date(p.date+'T12:00:00').toLocaleDateString('es-ES',{day:'2-digit',month:'short'})),datasets:[{data:pts.map(p=>Number(p.mean)),borderColor:'#79d7c2',backgroundColor:'rgba(121,215,194,.12)',fill:true,tension:.32,pointRadius:0,pointHitRadius:10,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>money(c.raw)+' €/L'}}},scales:{x:{ticks:{color:'#91a2b7',maxTicksLimit:7},grid:{display:false}},y:{ticks:{color:'#91a2b7',callback:v=>Number(v).toFixed(2)+' €'},grid:{color:'rgba(255,255,255,.07)'}}}}});
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');currentDays=Number(b.dataset.days);drawChart(currentDays)}));
+loadFuel();loadWeather();loadHistory();
+setInterval(loadFuel,30*60*1000);setInterval(loadWeather,60*60*1000);setInterval(loadHistory,6*60*60*1000);
+</script>
+</body></html>
